@@ -1,0 +1,2 @@
+zabbix_server: 192.168.56.10
+zabbix_agent_hostname: "{{ inventory_hostname }}"
