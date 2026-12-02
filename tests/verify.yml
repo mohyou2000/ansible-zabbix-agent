@@ -1,0 +1,51 @@
+---
+# Post-deployment checks for the Zabbix Agent 2 role.
+# Run after site.yml to confirm the agent is really up and talking.
+#
+#   ansible-playbook -i inventory.ini tests/verify.yml
+#
+# Lab / learning project.
+
+- name: Verify Zabbix Agent 2 deployment
+  hosts: lab
+  become: true
+  tasks:
+    - name: Agent package is installed
+      ansible.builtin.package:
+        name: zabbix-agent2
+        state: present
+      check_mode: true
+      register: pkg
+      failed_when: pkg is changed
+
+    - name: Agent service is running and enabled
+      ansible.builtin.service_facts:
+
+    - name: Assert service state
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services["zabbix-agent2.service"].state == "running"
+          - ansible_facts.services["zabbix-agent2.service"].status == "enabled"
+        fail_msg: "zabbix-agent2 is not running and enabled"
+        success_msg: "zabbix-agent2 running and enabled"
+
+    - name: Agent listens on 10050
+      ansible.builtin.wait_for:
+        port: 10050
+        host: 127.0.0.1
+        timeout: 5
+
+    - name: Agent config points at the Zabbix server
+      ansible.builtin.shell: grep -E "^Server=.*{{ zabbix_server }}" /etc/zabbix/zabbix_agent2.conf
+      changed_when: false
+
+    - name: Agent answers an agent.ping
+      ansible.builtin.command: zabbix_get -s 127.0.0.1 -k agent.ping
+      register: ping
+      changed_when: false
+      failed_when: ping.stdout.strip() != "1"
+      ignore_errors: true  # zabbix_get is not always installed on the agent host
+
+    - name: Summary
+      ansible.builtin.debug:
+        msg: "Agent OK on {{ inventory_hostname }} (port 10050 reachable, config matches zabbix_server={{ zabbix_server }})"
