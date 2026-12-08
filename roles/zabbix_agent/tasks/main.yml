@@ -13,8 +13,17 @@
     mode: "0644"
   notify: Restart zabbix-agent2
 
+- name: Agent 2 plugin settings
+  ansible.builtin.import_tasks: plugins.yml
+  tags: plugins
+
 - name: Enable and start agent
   ansible.builtin.service:
     name: zabbix-agent2
     state: started
     enabled: true
+
+- name: Register the host in Zabbix
+  ansible.builtin.import_tasks: register_host.yml
+  tags: register
+  when: zabbix_register_host | bool

@@ -1,0 +1,15 @@
+# Local test: runs tasks/register_host.yml against tests/mock_zabbix_api.py
+#   python3 tests/mock_zabbix_api.py --port 18081 &
+#   ansible-playbook tests/register_host_test.yml
+- hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    zabbix_agent_hostname: lab-node-01
+    zabbix_api_url: http://127.0.0.1:18081/api_jsonrpc.php
+    zabbix_api_user: Admin
+    zabbix_api_password: x
+    zabbix_host_groups: [Linux servers, Lab]
+    zabbix_host_templates: [Linux by Zabbix agent]
+  tasks:
+    - ansible.builtin.import_tasks: ../roles/zabbix_agent/tasks/register_host.yml

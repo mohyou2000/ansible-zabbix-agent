@@ -13,3 +13,12 @@ Variables are in `roles/zabbix_agent/defaults/main.yml`. The role is idempotent:
 
 ## Verify a deployment
 `ansible-playbook -i inventory.ini tests/verify.yml` checks the agent service, port 10050 and that the config points at your Zabbix server after a rollout.
+
+## Host registration and plugin settings
+- `tasks/register_host.yml` registers each host in Zabbix through the JSON-RPC API using only the `uri` module: log in, skip if the host exists, look up host group and template ids by name, then `host.create`. Controlled by `zabbix_register_host`, `zabbix_api_url`, `zabbix_api_user`, `zabbix_api_password` (keep the password in a vault), `zabbix_host_groups`, `zabbix_host_templates`. Run only this part with `--tags register`.
+- `tasks/plugins.yml` renders `zabbix_agent2_plugins` (a dict of full plugin parameter names) into `/etc/zabbix/zabbix_agent2.d/00-ansible-plugins.conf`. Run with `--tags plugins`.
+- `zabbix_host_metadata` sets `HostMetadata` in the agent config.
+
+Local check of the registration tasks against a mock API: `python3 tests/mock_zabbix_api.py --port 18081 &` then `ansible-playbook tests/register_host_test.yml`. Syntax check: `ansible-playbook --syntax-check site.yml`.
+
+Hand-written, inspired by the zabbix/ansible-collection roles; no code copied.

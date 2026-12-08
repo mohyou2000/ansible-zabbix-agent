@@ -1,0 +1,16 @@
+- name: Create agent 2 plugin config directory
+  ansible.builtin.file:
+    path: /etc/zabbix/zabbix_agent2.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy agent 2 plugin settings
+  ansible.builtin.template:
+    src: plugins.conf.j2
+    dest: /etc/zabbix/zabbix_agent2.d/00-ansible-plugins.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart zabbix-agent2

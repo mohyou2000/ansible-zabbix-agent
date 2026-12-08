@@ -1,2 +1,24 @@
+# Connection
 zabbix_server: 192.168.56.10
 zabbix_agent_hostname: "{{ inventory_hostname }}"
+
+# Optional metadata for host grouping in the Zabbix frontend
+zabbix_host_metadata: linux ansible
+
+# API host registration (tasks/register_host.yml)
+zabbix_register_host: true
+zabbix_api_url: "http://{{ zabbix_server }}/zabbix/api_jsonrpc.php"
+zabbix_api_user: Admin
+# Set a real password via group_vars/vault, never commit one
+zabbix_api_password: CHANGE_ME
+zabbix_host_groups:
+  - Linux servers
+zabbix_host_templates:
+  - Linux by Zabbix agent
+
+# Agent 2 plugin parameters rendered into
+# /etc/zabbix/zabbix_agent2.d/00-ansible-plugins.conf (tasks/plugins.yml).
+# Keys are the full plugin parameter names from the agent 2 docs.
+zabbix_agent2_plugins:
+  Plugins.Docker.Endpoint: unix:///var/run/docker.sock
+  Plugins.SystemRun.LogRemoteCommands: "1"

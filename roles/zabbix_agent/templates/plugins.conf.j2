@@ -1,0 +1,5 @@
+# Managed by Ansible (zabbix_agent role)
+# Agent 2 plugin settings; see "Plugin parameters" in the agent 2 docs.
+{% for key, value in zabbix_agent2_plugins | dictsort %}
+{{ key }}={{ value }}
+{% endfor %}

@@ -1,0 +1,100 @@
+# Registers the host in Zabbix through the JSON-RPC API.
+# Runs once from the control node per managed host; no zabbix-api collection
+# needed, just the uri module.
+- name: Log in to the Zabbix API
+  ansible.builtin.uri:
+    url: "{{ zabbix_api_url }}"
+    method: POST
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: user.login
+      params:
+        username: "{{ zabbix_api_user }}"
+        password: "{{ zabbix_api_password }}"
+      id: 1
+    status_code: 200
+  register: zabbix_login
+  delegate_to: localhost
+  become: false
+  no_log: true
+
+- name: Check whether the host already exists
+  ansible.builtin.uri:
+    url: "{{ zabbix_api_url }}"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ zabbix_login.json.result }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: host.get
+      params:
+        filter:
+          host: "{{ zabbix_agent_hostname }}"
+      id: 2
+    status_code: 200
+  register: zabbix_host_get
+  delegate_to: localhost
+  become: false
+
+- name: Look up group and template ids
+  ansible.builtin.uri:
+    url: "{{ zabbix_api_url }}"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ zabbix_login.json.result }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: "{{ item.method }}"
+      params:
+        filter: "{{ {item.field: item.names} }}"
+      id: 3
+    status_code: 200
+  loop:
+    - { method: hostgroup.get, field: name, names: "{{ zabbix_host_groups }}" }
+    - { method: template.get, field: host, names: "{{ zabbix_host_templates }}" }
+  register: zabbix_lookup
+  delegate_to: localhost
+  become: false
+  when: zabbix_host_get.json.result | length == 0
+
+- name: Build the group id parameters
+  ansible.builtin.set_fact:
+    zabbix_groups_param: "{{ zabbix_groups_param | default([]) + [{'groupid': item}] }}"
+  loop: "{{ zabbix_lookup.results[0].json.result | map(attribute='groupid') | list }}"
+  when: zabbix_host_get.json.result | length == 0
+
+- name: Build the template id parameters
+  ansible.builtin.set_fact:
+    zabbix_templates_param: "{{ zabbix_templates_param | default([]) + [{'templateid': item}] }}"
+  loop: "{{ zabbix_lookup.results[1].json.result | map(attribute='templateid') | list }}"
+  when: zabbix_host_get.json.result | length == 0
+
+- name: Register the host in Zabbix
+  ansible.builtin.uri:
+    url: "{{ zabbix_api_url }}"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ zabbix_login.json.result }}"
+    body_format: json
+    body:
+      jsonrpc: "2.0"
+      method: host.create
+      params:
+        host: "{{ zabbix_agent_hostname }}"
+        interfaces:
+          - type: 1
+            main: 1
+            useip: 1
+            ip: "{{ ansible_default_ipv4.address | default('127.0.0.1') }}"
+            dns: ""
+            port: "10050"
+        groups: "{{ zabbix_groups_param }}"
+        templates: "{{ zabbix_templates_param }}"
+      id: 4
+    status_code: 200
+  delegate_to: localhost
+  become: false
+  when: zabbix_host_get.json.result | length == 0
