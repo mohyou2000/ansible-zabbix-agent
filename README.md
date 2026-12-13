@@ -4,6 +4,16 @@
 
 Playbook and role that install and configure Zabbix Agent 2 on Debian/Ubuntu hosts and point it at a Zabbix server.
 
+## Checks you can run here
+
+```bash
+ansible-playbook --syntax-check site.yml
+python3 tests/mock_zabbix_api.py --port 18081 &
+ansible-playbook -i localhost, -c local tests/register_host_test.yml
+```
+
+Needs `ansible-core` (`pip install ansible-core`) and `python3`. The second command starts a mock Zabbix API; the playbook drives the registration tasks against it and fails if the calls or the rendered parameters are wrong.
+
 ```bash
 cp inventory.ini.example inventory.ini
 ansible-playbook -i inventory.ini site.yml --check   # dry run
