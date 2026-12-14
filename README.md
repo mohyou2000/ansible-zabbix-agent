@@ -32,3 +32,12 @@ Variables are in `roles/zabbix_agent/defaults/main.yml`. The role is idempotent:
 Local check of the registration tasks against a mock API: `python3 tests/mock_zabbix_api.py --port 18081 &` then `ansible-playbook tests/register_host_test.yml`. Syntax check: `ansible-playbook --syntax-check site.yml`.
 
 Hand-written, inspired by the zabbix/ansible-collection roles; no code copied.
+
+## Other labs in this series
+
+- [zabbix-monitoring-lab](https://github.com/mohyou2000/zabbix-monitoring-lab) - Compose Zabbix stack, hand-written templates, a Python API toolkit, and NOC checks that run against a saved `/proc` tree.
+- [grafana-prometheus-lab](https://github.com/mohyou2000/grafana-prometheus-lab) - Provisioned Grafana with Prometheus and Zabbix datasources, dashboards as JSON, and an alert rule audit that runs on the files.
+- [log-pipeline-lab](https://github.com/mohyou2000/log-pipeline-lab) - Fluentd to OpenSearch log pipeline, with the index template and dashboards kept in the repo and checked without OpenSearch.
+- [windows-server-virtualization-lab](https://github.com/mohyou2000/windows-server-virtualization-lab) - PowerShell for Hyper-V and PowerCLI inventory, with Python reviews that read the saved exports.
+
+Each one stands alone: its own compose file or playbook, its own checks, nothing shared between them.
