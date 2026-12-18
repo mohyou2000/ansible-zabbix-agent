@@ -14,6 +14,8 @@ ansible-playbook -i localhost, -c local tests/register_host_test.yml
 
 Needs `ansible-core` (`pip install ansible-core`) and `python3`. The second command starts a mock Zabbix API; the playbook drives the registration tasks against it and fails if the calls or the rendered parameters are wrong.
 
+`docs/how-it-fits.md` has the one-page map: inventory to play to role to the files that land on the host, plus what the mock API and `verify.yml` each prove.
+
 ```bash
 cp inventory.ini.example inventory.ini
 ansible-playbook -i inventory.ini site.yml --check   # dry run
